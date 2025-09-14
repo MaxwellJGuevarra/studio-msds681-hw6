@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '../mcp/server'; // starts the HTTP server
+console.log('[dev] MCP server spawned');
