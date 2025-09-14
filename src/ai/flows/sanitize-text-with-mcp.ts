@@ -23,6 +23,11 @@ const outputSchema = z.object({
 });
 type Output = z.infer<typeof outputSchema>;
 
+// Define a schema for the AI's desired tool call
+const ToolCallOutputSchema = z.object({
+  toolName: z.string().describe('The name of the single tool to be called.'),
+});
+
 export async function sanitizeTextWithMCP(
   raw: Input,
   onProgress?: (step: string) => void
@@ -50,28 +55,32 @@ export async function sanitizeTextWithMCP(
       `Available tools:\n` +
       toolList.tools.map((t) => ` - ${t.name}: ${t.description}`).join('\n') +
       `\n\n` +
-      `Call the best tool once and return its result.`,
-    tools: toolList.tools.map((t) => ({
-      name: t.name,
-      description: t.description,
-      inputSchema: z.object({ text: z.string() }),
-      outputSchema: z.any(),
-    })),
-    toolChoice: 'required',
+      `Respond with the name of the best tool to use.`,
+    output: {
+      schema: ToolCallOutputSchema,
+    },
   });
 
-  const call = llmResp.toolCalls?.[0];
-  if (!call) throw new Error('Model did not call a tool');
+  const selectedToolName = llmResp.output?.toolName;
+  if (!selectedToolName) {
+    throw new Error('Model did not select a tool');
+  }
+
+  // Verify the selected tool exists
+  const toolExists = toolList.tools.some((t) => t.name === selectedToolName);
+  if (!toolExists) {
+    throw new Error(`Model selected an invalid tool: ${selectedToolName}`);
+  }
 
   onProgress?.('tool_exec_start');
   const result = await client.callTool({
-    name: call.name,
+    name: selectedToolName,
     arguments: { text: userText }, // Pass the original text to the selected tool
   });
   onProgress?.('tool_exec_finish');
 
   return {
     sanitizedText: (result as any).sanitizedText,
-    toolUsed: call.name,
+    toolUsed: selectedToolName,
   };
 }
