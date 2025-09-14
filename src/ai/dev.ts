@@ -1,5 +1,7 @@
 import { config } from 'dotenv';
 config();
 
-import '../mcp/server'; // starts the HTTP server
-console.log('[dev] MCP server spawned');
+// Start the MCP server
+import '../mcp/server';
+
+console.log('[dev] MCP server started');
