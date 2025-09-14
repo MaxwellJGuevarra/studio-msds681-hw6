@@ -7,9 +7,9 @@
  * @exports sanitizeTextWithMCP - The main function to sanitize text with MCP.
  */
 
-import { Client } from '@modelcontextprotocol/sdk';
 import { z } from 'zod';
 import { ai } from '../../lib/ai';
+import { Client } from '../../mcp/client';
 
 const inputSchema = z.object({
   text: z.string(),
