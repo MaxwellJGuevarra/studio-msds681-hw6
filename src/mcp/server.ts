@@ -2,9 +2,8 @@
 import express from 'express';
 import cors from 'cors';
 import { createServer } from 'http';
-import { z, ZodType } from 'zod';
+import { z } from 'zod';
 import { ai } from '../lib/ai';
-import { definePrompt } from '@genkit-ai/ai';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
 // Define a minimal, local MCP server implementation
@@ -64,21 +63,18 @@ function addSanitizationTool(
     inputSchema: z.object({ text: z.string() }),
     outputSchema: z.object({ sanitizedText: z.string() }),
     execute: async ({ text }: { text: string }) => {
-      const prompt = definePrompt(
+      const prompt = ai.definePrompt(
         {
           name: `${name}Prompt`,
-          inputSchema: z.object({ text: z.string() }),
-          outputSchema: z.object({ sanitizedText: z.string() }),
+          input: { schema: z.object({ text: z.string() }) },
+          output: { schema: z.object({ sanitizedText: z.string() }) },
           model: 'googleai/gemini-2.5-pro',
+          prompt: `${systemPrompt}\n\nUser text: {{{text}}}`,
         },
-        async (input) => ({
-          system: systemPrompt,
-          messages: [{ role: 'user', content: input.text }],
-        })
       );
 
       const res = await prompt({ text });
-      return { sanitizedText: res.sanitizedText };
+      return { sanitizedText: res.output?.sanitizedText };
     },
   });
 }
