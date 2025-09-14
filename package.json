@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "postinstall": "patch-package",
-    "dev": "npm-run-all --parallel dev:next dev:mcp",
-    "dev:next": "next dev --turbopack",
+    "dev": "npm-run-all --parallel \"next dev --turbopack\" dev:mcp",
     "dev:mcp": "tsx watch src/ai/dev.ts",
     "build": "next build",
     "start": "next start",
