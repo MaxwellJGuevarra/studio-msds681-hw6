@@ -30,7 +30,7 @@ export async function sanitizeTextWithMCP(
   onProgress?.('mcp_connect_start');
   const client = new Client({ name: 'SanitizeAI-Web', version: '1.0.0' });
 
-  const url = `http://localhost:${process.env.MCP_PORT ?? 9003}/mcp`;
+  const url = `http://0.0.0.0:${process.env.MCP_PORT ?? 9003}/mcp`;
   await client.connect({ url, transport: 'http' });
   onProgress?.('mcp_connect_finish');
 
