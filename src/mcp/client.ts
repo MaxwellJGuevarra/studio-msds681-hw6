@@ -42,44 +42,15 @@ export class Client {
     tools: Array<{
       name: string;
       description: string;
-      inputSchema: ZodType;
-      outputSchema: ZodType;
+      input_schema: any;
+      output_schema: any;
     }>;
   }> {
     const res = await this._sendRequest('mcp_tool_list');
-    return {
-      tools: res.tools.map((t: any) => ({
-        ...t,
-        inputSchema: z.object(this._jsonSchemaToZod(t.input_schema)),
-        outputSchema: z.object(this._jsonSchemaToZod(t.output_schema)),
-      })),
-    };
+    return res;
   }
 
   async callTool(params: { name: string; arguments: any }): Promise<any> {
     return this._sendRequest('mcp_tool_call', params);
-  }
-
-  // A very basic converter from JSON Schema to Zod.
-  private _jsonSchemaToZod(schema: any): Record<string, ZodType> {
-    const zodSchema: Record<string, ZodType> = {};
-    for (const key in schema.properties) {
-      const prop = schema.properties[key];
-      switch (prop.type) {
-        case 'string':
-          zodSchema[key] = z.string();
-          break;
-        case 'number':
-          zodSchema[key] = z.number();
-          break;
-        case 'boolean':
-          zodSchema[key] = z.boolean();
-          break;
-        // ... add other types as needed
-        default:
-          zodSchema[key] = z.any();
-      }
-    }
-    return zodSchema;
   }
 }

@@ -54,8 +54,8 @@ export async function sanitizeTextWithMCP(
     tools: toolList.tools.map((t) => ({
       name: t.name,
       description: t.description,
-      inputSchema: t.inputSchema,
-      outputSchema: t.outputSchema,
+      inputSchema: t.input_schema,
+      outputSchema: t.output_schema,
     })),
     toolChoice: 'required',
   });
