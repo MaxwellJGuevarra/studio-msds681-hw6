@@ -1,10 +1,11 @@
 // src/mcp/server.ts
 import express from 'express';
 import cors from 'cors';
-import { createServer, Server } from 'http';
+import { createServer } from 'http';
 import { z, ZodType } from 'zod';
 import { ai } from '../lib/ai';
 import { definePrompt } from '@genkit-ai/ai';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 
 // Define a minimal, local MCP server implementation
 class McpServer {
@@ -31,8 +32,8 @@ class McpServer {
               ({ name, description, inputSchema, outputSchema }) => ({
                 name,
                 description,
-                input_schema: this.zodToJsonSchema(inputSchema),
-                output_schema: this.zodToJsonSchema(outputSchema),
+                input_schema: zodToJsonSchema(inputSchema),
+                output_schema: zodToJsonSchema(outputSchema),
               })
             ),
           },
@@ -46,24 +47,7 @@ class McpServer {
         throw new Error(`Unknown method: ${method}`);
     }
   }
-
-  // Basic Zod to JSON schema conversion
-  private zodToJsonSchema(schema: ZodType<any, any, any>): any {
-    if (schema instanceof z.ZodObject) {
-      const properties: Record<string, any> = {};
-      const shape = schema.shape;
-      for (const key in shape) {
-        properties[key] = this.zodToJsonSchema(shape[key]);
-      }
-      return { type: 'object', properties };
-    }
-    if (schema instanceof z.ZodString) {
-      return { type: 'string' };
-    }
-    return { type: 'string' }; // Fallback for simplicity
-  }
 }
-
 
 const PORT = Number(process.env.MCP_PORT ?? 9003);
 
@@ -88,10 +72,8 @@ function addSanitizationTool(
           model: 'googleai/gemini-2.5-pro',
         },
         async (input) => ({
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: input.text },
-          ],
+          system: systemPrompt,
+          messages: [{ role: 'user', content: input.text }],
         })
       );
 
@@ -112,14 +94,14 @@ addSanitizationTool(
   server,
   'anonymize_pii',
   'Anonymises names, emails, phone numbers, addresses, dates of birth, etc.',
-  'You are a PII anonymiser.  Return only the anonymised text.'
+  'You are a PII anonymiser. Return only the anonymised text.'
 );
 
 addSanitizationTool(
   server,
   'redact_financial',
   'Redacts IBAN, credit-card numbers, crypto wallets, sort codes, etc.',
-  'You are a financial-data redactor.  Return only the redacted text.'
+  'You are a financial-data redactor. Return only the redacted text.'
 );
 
 /* ---------- expose over plain HTTP ---------- */
