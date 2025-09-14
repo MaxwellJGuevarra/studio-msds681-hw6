@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npm-run-all dev:next dev:mcp",
-    "dev:next": "next dev --turbopack -p ${PORT:-9002}",
+    "predev": "npm run dev:mcp &",
+    "dev": "next dev --turbopack",
     "dev:mcp": "tsx watch src/ai/dev.ts",
     "build": "next build",
     "start": "next start",
