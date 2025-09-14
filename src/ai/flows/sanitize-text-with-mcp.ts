@@ -54,7 +54,7 @@ export async function sanitizeTextWithMCP(
     tools: toolList.tools.map((t) => ({
       name: t.name,
       description: t.description,
-      inputSchema: z.any(),
+      inputSchema: z.object({ text: z.string() }),
       outputSchema: z.any(),
     })),
     toolChoice: 'required',
@@ -66,7 +66,7 @@ export async function sanitizeTextWithMCP(
   onProgress?.('tool_exec_start');
   const result = await client.callTool({
     name: call.name,
-    arguments: call.input,
+    arguments: { text: userText }, // Pass the original text to the selected tool
   });
   onProgress?.('tool_exec_finish');
 
