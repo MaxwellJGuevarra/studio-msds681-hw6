@@ -23,9 +23,10 @@ const outputSchema = z.object({
 });
 type Output = z.infer<typeof outputSchema>;
 
-// Define a schema for the AI's desired tool call
-const ToolCallOutputSchema = z.object({
-  toolName: z.string().describe('The name of the single tool to be called.'),
+// Define a schema for the AI's response, which includes the sanitized text and the tool it decided to use.
+const SanitizationResponseSchema = z.object({
+  sanitizedText: z.string().describe('The resulting text after sanitization.'),
+  toolUsed: z.string().describe('The name of the single tool that was used.'),
 });
 
 export async function sanitizeTextWithMCP(
@@ -45,42 +46,32 @@ export async function sanitizeTextWithMCP(
   onProgress?.('select_tool');
   const { text: userText, sanitizationRequest } = inputSchema.parse(raw);
 
+  // Combine tool selection and execution into a single LLM call.
+  onProgress?.('tool_exec_start');
   const llmResp = await ai.generate({
     model: 'googleai/gemini-2.5-pro',
     prompt:
-      `You are an assistant that picks exactly ONE tool from the list below ` +
-      `to satisfy the user's request.\n\n` +
+      `You are an assistant that sanitizes text. First, you must select exactly ONE tool from the list below ` +
+      `to satisfy the user's request. Then, apply the logic of that tool to the user's text to produce the sanitized output.\n\n` +
       `User request: "${sanitizationRequest}"\n` +
-      `User text (first 200 chars): "${userText.slice(0, 200)}"\n\n` +
+      `User text: "${userText}"\n\n` +
       `Available tools:\n` +
       toolList.tools.map((t) => ` - ${t.name}: ${t.description}`).join('\n') +
       `\n\n` +
-      `Respond with the name of the best tool to use.`,
+      `Respond with the sanitized text and the name of the tool you used.`,
     output: {
-      schema: ToolCallOutputSchema,
+      schema: SanitizationResponseSchema,
     },
-  });
-
-  const selectedToolName = llmResp.output?.toolName;
-  if (!selectedToolName) {
-    throw new Error('Model did not select a tool');
-  }
-
-  // Verify the selected tool exists
-  const toolExists = toolList.tools.some((t) => t.name === selectedToolName);
-  if (!toolExists) {
-    throw new Error(`Model selected an invalid tool: ${selectedToolName}`);
-  }
-
-  onProgress?.('tool_exec_start');
-  const result = await client.callTool({
-    name: selectedToolName,
-    arguments: { text: userText }, // Pass the original text to the selected tool
   });
   onProgress?.('tool_exec_finish');
 
+  const output = llmResp.output;
+  if (!output) {
+    throw new Error('Model did not return the expected output');
+  }
+
   return {
-    sanitizedText: (result as any).sanitizedText,
-    toolUsed: selectedToolName,
+    sanitizedText: output.sanitizedText,
+    toolUsed: output.toolUsed,
   };
 }
